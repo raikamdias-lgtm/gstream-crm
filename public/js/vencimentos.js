@@ -57,7 +57,7 @@ async function carregarVencimentos() {
                     (1000 * 60 * 60 * 24)
                 );
 
-            return dias >= 0 && dias <= 3;
+            return dias >= 0 && dias <= 2;
         });
 
         // =====================================================
