@@ -150,7 +150,7 @@ const clienteController = {
 
 
                     if (
-                        diferencaDias <= 3
+                        diferencaDias <= 2
                     ) {
 
                         vencendo++;
