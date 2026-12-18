@@ -1274,7 +1274,7 @@ function calcularStatus(cliente) {
     }
 
 
-    if (diferenca <= 3) {
+    if (diferenca <= 2) {
 
         return {
             texto: "Vencendo",
