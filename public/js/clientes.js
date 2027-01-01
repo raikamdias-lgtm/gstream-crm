@@ -1,6 +1,9 @@
 console.log("CLIENTES JS CARREGADO");
 
 let clientes = [];
+let paginaAtualClientes = 1;
+const itensPorPaginaClientes = 15;
+let clientesFiltradosAtual = [];
 
 
 // =========================================================
@@ -26,7 +29,10 @@ async function carregarClientes() {
 
         clientes = await resposta.json();
 
-        renderizarClientes(clientes);
+        await Apps.carregar();
+        Apps.atualizarFiltro(clientes);
+        atualizarFiltroPlanos();
+        aplicarPesquisa();
 
     } catch (erro) {
 
@@ -60,303 +66,174 @@ async function carregarClientes() {
 // =========================================================
 
 function renderizarClientes(listaClientes) {
-
     const lista = document.getElementById("listaClientes");
-
-    if (!lista) {
-        return;
-    }
+    if (!lista) return;
 
     lista.innerHTML = "";
 
     if (!listaClientes || listaClientes.length === 0) {
-
         lista.innerHTML = `
             <div class="mensagem-vazia">
-
                 <i class="fa-solid fa-users"></i>
-
-                <p>
-                    Nenhum cliente encontrado.
-                </p>
-
-            </div>
-        `;
-
+                <p>Nenhum cliente encontrado.</p>
+            </div>`;
+        renderizarPaginacaoClientes(0);
         return;
     }
 
+    const totalPaginas = Math.max(1, Math.ceil(listaClientes.length / itensPorPaginaClientes));
+    paginaAtualClientes = Math.min(Math.max(1, paginaAtualClientes), totalPaginas);
+    const inicio = (paginaAtualClientes - 1) * itensPorPaginaClientes;
+    const clientesPagina = listaClientes.slice(inicio, inicio + itensPorPaginaClientes);
 
-    listaClientes.forEach(cliente => {
+    const tabela = document.createElement("div");
+    tabela.className = "cliente-tabela-wrapper";
+    tabela.innerHTML = `
+        <table class="cliente-tabela">
+            <thead><tr>
+                <th>Cliente</th><th>WhatsApp</th><th>Plano</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th>
+            </tr></thead>
+            <tbody></tbody>
+        </table>`;
+    const corpo = tabela.querySelector("tbody");
 
-        const card = document.createElement("div");
-
-        card.className = "cliente-card";
-
-
+    clientesPagina.forEach(cliente => {
         const status = calcularStatus(cliente);
-
-
-        card.innerHTML = `
-
-            <div class="cliente-resumo">
-
-                <div class="cliente-info-principal">
-
-                    <h3>
-                        ${escaparHTML(cliente.name || "Cliente")}
-                    </h3>
-
-                    <span class="badge ${status.classe}">
-                        ${status.texto}
-                    </span>
-
+        const meses = obterPeriodoMeses(cliente);
+        const tr = document.createElement("tr");
+        tr.className = "cliente-linha";
+        tr.innerHTML = `
+            <td>
+                <div class="cliente-identificacao">
+                    <div><strong>${escaparHTML(cliente.name || "Cliente")}</strong>${meses > 1 ? `<span class="etiqueta-periodo">${meses} MESES</span>` : ""}<small>@${escaparHTML(cliente.usuario || "sem usuário")}</small></div>
                 </div>
+            </td>
+            <td>${escaparHTML(cliente.numero || "-")}</td>
+            <td>${escaparHTML(cliente.plano || "-")}</td>
+            <td>R$ ${formatarValor(cliente.valor)}</td>
+            <td>${formatarData(cliente.dataExpiracao || cliente.data_expiracao)}</td>
+            <td><span class="badge ${status.classe}">${status.texto}</span></td>
+            <td><div class="cliente-acoes-tabela">
+                <button type="button" class="acao-detalhes" title="Ver detalhes"><i class="fa-solid fa-eye"></i></button>
+                <button type="button" class="acao-editar" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" class="acao-renovar" title="Renovar"><i class="fa-solid fa-rotate"></i></button>
+                <button type="button" class="acao-whatsapp" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
+                <button type="button" class="acao-excluir" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+            </div></td>`;
 
-                <i class="icone-expandir fa-solid fa-chevron-down"></i>
+        const detalhes = document.createElement("tr");
+        detalhes.className = "cliente-linha-detalhes";
+        detalhes.hidden = true;
+        detalhes.innerHTML = `<td colspan="7"><div class="cliente-painel-detalhes">
+            <div><span>Aplicativo</span><strong>${Apps.selos(cliente.aplicativo)}</strong></div>
+            <div><span>Usuário</span><strong>${escaparHTML(cliente.usuario || "-")}</strong></div>
+            <div><span>Período contratado</span><strong>${meses ? `${meses} ${meses === 1 ? "mês" : "meses"}` : "-"}</strong></div>
+            <div><span>Telas</span><strong>${escaparHTML(cliente.telas || 1)}</strong></div>
+            <div><span>Cadastro</span><strong>${formatarData(cliente.dataInicio || cliente.data_cadastro)}</strong></div>
+            <div><span>Último pagamento</span><strong>${formatarData(cliente.dataPagamento || cliente.data_pagamento)}</strong></div>
+            <div><span>Servidor</span><strong>${escaparHTML(cliente.servidor || "-")}</strong></div>
+            <div class="detalhe-descricao"><span>Histórico de pagamentos</span><strong class="historico-pagamentos">-</strong></div>
+            ${cliente.descricao ? `<div class="detalhe-descricao"><span>Observações</span><strong>${escaparHTML(cliente.descricao)}</strong></div>` : ""}
+        </div></td>`;
 
-            </div>
+        corpo.appendChild(tr);
+        corpo.appendChild(detalhes);
 
-
-            <div class="cliente-detalhes">
-
-                <div class="detalhes-grid">
-
-                    <div class="detalhe">
-                        <span>WhatsApp</span>
-                        <strong>
-                            ${escaparHTML(cliente.numero || "-")}
-                        </strong>
-                    </div>
-
-                    <div class="detalhe">
-                        <span>Usuário</span>
-                        <strong>
-                            ${escaparHTML(cliente.usuario || "-")}
-                        </strong>
-                    </div>
-
-                    <div class="detalhe">
-                        <span>Aplicativo</span>
-                        <strong>
-                            ${escaparHTML(cliente.aplicativo || "-")}
-                        </strong>
-                    </div>
-
-                    <div class="detalhe">
-                        <span>Plano</span>
-                        <strong>
-                            ${escaparHTML(cliente.plano || "-")}
-                        </strong>
-                    </div>
-
-                    <div class="detalhe">
-                        <span>Valor</span>
-                        <strong>
-                            R$ ${formatarValor(cliente.valor)}
-                        </strong>
-                    </div>
-
-                    <div class="detalhe">
-                        <span>Telas</span>
-                        <strong>
-                            ${cliente.telas || 1}
-                        </strong>
-                    </div>
-
-                    <div class="detalhe">
-                        <span>Cadastro</span>
-                        <strong>
-                            ${formatarData(cliente.dataInicio)}
-                        </strong>
-                    </div>
-
-                    <div class="detalhe">
-                        <span>Pagamento</span>
-                        <strong>
-                            ${formatarData(
-                                cliente.dataPagamento ||
-                                cliente.data_pagamento
-                            )}
-                        </strong>
-                    </div>
-
-                    <div class="detalhe">
-                        <span>Vencimento</span>
-                        <strong>
-                            ${formatarData(
-                                cliente.dataExpiracao ||
-                                cliente.data_expiracao
-                            )}
-                        </strong>
-                    </div>
-
-                </div>
-
-
-                ${
-                    cliente.descricao
-                    ?
-                    `
-                        <div class="cliente-descricao">
-
-                            <span>Descrição</span>
-
-                            <p>
-                                ${escaparHTML(cliente.descricao)}
-                            </p>
-
-                        </div>
-                    `
-                    :
-                    ""
-                }
-
-
-                <div class="acoes">
-
-                    <button
-                        type="button"
-                        class="btn-editar"
-                    >
-                        <i class="fa-solid fa-pen"></i>
-                        Editar
-                    </button>
-
-
-                    <button
-                        type="button"
-                        class="btn-renovar"
-                    >
-                        <i class="fa-solid fa-rotate"></i>
-                        Renovar
-                    </button>
-
-
-                    <button
-                        type="button"
-                        class="btn-whatsapp"
-                    >
-                        <i class="fa-brands fa-whatsapp"></i>
-                        Whatsapp
-                    </button>
-
-
-                    <button
-                        type="button"
-                        class="btn-excluir"
-                    >
-                        <i class="fa-solid fa-trash"></i>
-                        Excluir
-                    </button>
-
-                </div>
-
-            </div>
-        `;
-
-
-        lista.appendChild(card);
-
-
-        // =====================================================
-        // EXPANDIR CARD
-        // =====================================================
-
-        const resumo =
-            card.querySelector(".cliente-resumo");
-
-        const detalhes =
-            card.querySelector(".cliente-detalhes");
-
-        const icone =
-            card.querySelector(".icone-expandir");
-
-
-        resumo.addEventListener("click", () => {
-
-            const aberto =
-                detalhes.classList.contains("aberto");
-
-
-            detalhes.classList.toggle("aberto");
-
-
-            if (icone) {
-
-                icone.className =
-                    aberto
-                    ?
-                    "icone-expandir fa-solid fa-chevron-down"
-                    :
-                    "icone-expandir fa-solid fa-chevron-up";
-
-            }
-
+        tr.querySelector(".acao-detalhes").addEventListener("click", () => {
+            detalhes.hidden = !detalhes.hidden;
+            tr.classList.toggle("selecionado", !detalhes.hidden);
+            if (!detalhes.hidden) mostrarHistorico(cliente.id, detalhes.querySelector(".historico-pagamentos"));
         });
-
-
-        // =====================================================
-        // EDITAR
-        // =====================================================
-
-        card
-            .querySelector(".btn-editar")
-            .addEventListener("click", event => {
-
-                event.stopPropagation();
-
-                editarCliente(cliente.id);
-
-            });
-
-
-        // =====================================================
-        // RENOVAR
-        // =====================================================
-
-        card
-            .querySelector(".btn-renovar")
-            .addEventListener("click", event => {
-
-                event.stopPropagation();
-
-                renovarCliente(cliente.id);
-
-            });
-
-
-        // =====================================================
-        // WHATSAPP
-        // =====================================================
-
-        card
-            .querySelector(".btn-whatsapp")
-            .addEventListener("click", event => {
-
-                event.stopPropagation();
-
-                abrirWhats(cliente.numero);
-
-            });
-
-
-        // =====================================================
-        // EXCLUIR
-        // =====================================================
-
-        card
-            .querySelector(".btn-excluir")
-            .addEventListener("click", event => {
-
-                event.stopPropagation();
-
-                excluirCliente(cliente.id);
-
-            });
-
+        tr.querySelector(".acao-editar").addEventListener("click", () => editarCliente(cliente.id));
+        tr.querySelector(".acao-renovar").addEventListener("click", () => renovarCliente(cliente.id));
+        tr.querySelector(".acao-whatsapp").addEventListener("click", () => abrirWhats(cliente.numero));
+        tr.querySelector(".acao-excluir").addEventListener("click", () => excluirCliente(cliente.id));
     });
 
+    lista.appendChild(tabela);
+    renderizarPaginacaoClientes(listaClientes.length);
+}
+
+async function mostrarHistorico(id, area) {
+    area.textContent = "Carregando...";
+    try {
+        const resposta = await fetch("/api/pagamentos", { credentials: "same-origin" });
+        if (!resposta.ok) throw new Error();
+        const { pagamentos } = await resposta.json();
+        const doCliente = pagamentos.filter(p => Number(p.cliente_id) === Number(id));
+        const total = doCliente
+            .filter(p => (p.status || "pago") === "pago")
+            .reduce((soma, p) => soma + Number(p.valor || 0), 0);
+        area.innerHTML = doCliente.length
+            ? doCliente.map(p =>
+                `${formatarData(p.data_pagamento)} · R$ ${formatarValor(p.valor)}` +
+                (p.meses ? ` · ${p.meses} ${p.meses > 1 ? "meses" : "mês"}` : "") +
+                (p.status && p.status !== "pago" ? ` · ${escaparHTML(p.status)}` : "")
+              ).join("<br>") + `<br>Total recebido: R$ ${formatarValor(total)}`
+            : "Nenhum pagamento registrado.";
+    } catch {
+        area.textContent = "Não foi possível carregar o histórico.";
+    }
+}
+
+function renderizarPaginacaoClientes(total) {
+    let area = document.getElementById("paginacaoClientes");
+    if (!area) {
+        area = document.createElement("div");
+        area.id = "paginacaoClientes";
+        area.className = "paginacao-clientes";
+        const lista = document.getElementById("listaClientes");
+        if (lista?.parentElement) lista.parentElement.appendChild(area);
+    }
+    if (!total) { area.innerHTML = ""; return; }
+
+    const totalPaginas = Math.max(1, Math.ceil(total / itensPorPaginaClientes));
+    const inicio = (paginaAtualClientes - 1) * itensPorPaginaClientes + 1;
+    const fim = Math.min(paginaAtualClientes * itensPorPaginaClientes, total);
+    area.innerHTML = `
+        <span>Mostrando ${inicio}–${fim} de ${total} clientes</span>
+        <div class="paginacao-controles">
+            <button type="button" id="paginaAnteriorClientes" ${paginaAtualClientes <= 1 ? "disabled" : ""}><i class="fa-solid fa-chevron-left"></i></button>
+            <strong>Página ${paginaAtualClientes} de ${totalPaginas}</strong>
+            <button type="button" id="proximaPaginaClientes" ${paginaAtualClientes >= totalPaginas ? "disabled" : ""}><i class="fa-solid fa-chevron-right"></i></button>
+        </div>`;
+    document.getElementById("paginaAnteriorClientes")?.addEventListener("click", () => {
+        if (paginaAtualClientes > 1) { paginaAtualClientes--; renderizarClientes(clientesFiltradosAtual); }
+    });
+    document.getElementById("proximaPaginaClientes")?.addEventListener("click", () => {
+        if (paginaAtualClientes < totalPaginas) { paginaAtualClientes++; renderizarClientes(clientesFiltradosAtual); }
+    });
+}
+
+// =========================================================
+// ATUALIZAR FILTRO DE PLANOS
+// =========================================================
+
+function atualizarFiltroPlanos() {
+
+    const filtro = document.getElementById("filtroPlanoCliente");
+
+    if (!filtro) return;
+
+    const valorSelecionado = filtro.value;
+    const planos = [...new Set(
+        clientes
+            .map(cliente => String(cliente.plano || "").trim())
+            .filter(plano => plano.length > 0)
+    )].sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
+
+    filtro.innerHTML = '<option value="">Todos os planos</option>';
+
+    planos.forEach(plano => {
+        const opcao = document.createElement("option");
+        opcao.value = plano;
+        opcao.textContent = plano;
+        filtro.appendChild(opcao);
+    });
+
+    if (planos.includes(valorSelecionado)) {
+        filtro.value = valorSelecionado;
+    }
 }
 
 
@@ -366,67 +243,74 @@ function renderizarClientes(listaClientes) {
 
 function aplicarPesquisa() {
 
-    const campo =
-        document.getElementById("pesquisaCliente");
+    const campo = document.getElementById("pesquisaCliente");
+    const filtroStatus = document.getElementById("filtroStatusCliente");
+    const filtroPlano = document.getElementById("filtroPlanoCliente");
+    const ordenar = document.getElementById("ordenarClientes");
 
-    if (!campo) {
-        return;
+    const termo = String(campo?.value || "").toLowerCase().trim();
+    const statusSelecionado = filtroStatus?.value || "todos";
+    const planoSelecionado = filtroPlano?.value || "";
+
+    const resultado = clientes.filter(cliente => {
+        const campos = [
+            cliente.name,
+            cliente.numero,
+            cliente.usuario
+        ].map(valor => String(valor || "").toLowerCase());
+
+        const correspondePesquisa = !termo || campos.some(valor => valor.includes(termo));
+        const status = calcularStatus(cliente).classe.replace("status-", "");
+        const correspondeStatus = statusSelecionado === "todos" ||
+            (statusSelecionado === "multimeses"
+                ? obterPeriodoMeses(cliente) > 1
+                : status === statusSelecionado);
+        const correspondePlano = !planoSelecionado || String(cliente.plano || "").trim() === planoSelecionado;
+
+        const correspondeApp =
+            Apps.usa(cliente, document.getElementById("filtroAppCliente")?.value);
+
+        return correspondePesquisa && correspondeStatus && correspondePlano && correspondeApp;
+    });
+
+    const ordem = ordenar?.value || "nome";
+    const dataISO = valor => {
+        if (!valor) return "";
+        const texto = String(valor).split("T")[0];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+        const match = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        return match ? `${match[3]}-${match[2]}-${match[1]}` : "";
+    };
+
+    resultado.sort((a, b) => {
+        if (ordem === "cadastro_desc") return dataISO(b.dataInicio).localeCompare(dataISO(a.dataInicio));
+        if (ordem === "cadastro_asc") return dataISO(a.dataInicio).localeCompare(dataISO(b.dataInicio));
+        if (ordem === "vencimento_asc") return dataISO(a.dataExpiracao).localeCompare(dataISO(b.dataExpiracao));
+        if (ordem === "vencimento_desc") return dataISO(b.dataExpiracao).localeCompare(dataISO(a.dataExpiracao));
+        return String(a.name || "").localeCompare(String(b.name || ""), "pt-BR", { sensitivity: "base" });
+    });
+
+    const resumo = document.getElementById("resumoListaClientes");
+    if (resumo) {
+        resumo.textContent = `${resultado.length} de ${clientes.length} cliente(s)`;
     }
 
-
-    const termo =
-        campo.value
-            .toLowerCase()
-            .trim();
-
-
-    if (!termo) {
-
-        renderizarClientes(clientes);
-
-        return;
-    }
-
-
-    const resultado =
-        clientes.filter(cliente => {
-
-            const nome =
-                String(cliente.name || "")
-                    .toLowerCase();
-
-            const numero =
-                String(cliente.numero || "")
-                    .toLowerCase();
-
-            const usuario =
-                String(cliente.usuario || "")
-                    .toLowerCase();
-
-            const aplicativo =
-                String(cliente.aplicativo || "")
-                    .toLowerCase();
-
-            const plano =
-                String(cliente.plano || "")
-                    .toLowerCase();
-
-
-            return (
-                nome.includes(termo) ||
-                numero.includes(termo) ||
-                usuario.includes(termo) ||
-                aplicativo.includes(termo) ||
-                plano.includes(termo)
-            );
-
-        });
-
-
-    renderizarClientes(resultado);
-
+    clientesFiltradosAtual = resultado;
+    paginaAtualClientes = 1;
+    renderizarClientes(clientesFiltradosAtual);
 }
 
+function limparFiltrosClientes() {
+    ["pesquisaCliente", "filtroPlanoCliente", "filtroAppCliente"].forEach(id => {
+        const campo = document.getElementById(id);
+        if (campo) campo.value = "";
+    });
+    const status = document.getElementById("filtroStatusCliente");
+    const ordenar = document.getElementById("ordenarClientes");
+    if (status) status.value = "todos";
+    if (ordenar) ordenar.value = "nome";
+    aplicarPesquisa();
+}
 
 // =========================================================
 // ABRIR MODAL NOVO CLIENTE
@@ -458,6 +342,10 @@ function abrirModalNovoCliente() {
 
 
     formulario.reset();
+
+    document.getElementById("aplicativo").value = "";
+    document.getElementById("periodo_meses").value = "";
+    Apps.sincronizar();
 
 
     if (clienteId) {
@@ -585,6 +473,8 @@ async function editarCliente(id) {
         document.getElementById("aplicativo").value =
             cliente.aplicativo || "";
 
+        Apps.sincronizar();
+
 
         document.getElementById("plano").value =
             cliente.plano || "";
@@ -601,6 +491,9 @@ async function editarCliente(id) {
         document.getElementById("descricao").value =
             cliente.descricao || "";
 
+
+        document.getElementById("periodo_meses").value =
+            cliente.periodo_meses || "";
 
         preencherDataTexto(
             "dataInicio",
@@ -752,7 +645,10 @@ async function salvarCliente(event) {
             dataExpiracao,
 
         descricao:
-            descricao
+            descricao,
+
+        periodo_meses:
+            document.getElementById("periodo_meses").value
 
     };
 
@@ -887,76 +783,78 @@ async function salvarCliente(event) {
 
 async function renovarCliente(id) {
 
-    const confirmar =
-        confirm(
-            "Deseja renovar este cliente?"
-        );
+    const cliente =
+        clientes.find(item => Number(item.id) === Number(id));
 
+    if (!cliente) return;
 
-    if (!confirmar) {
+    const respostaMeses = prompt(
+        `Renovar ${cliente.name}\nQuantos meses? (1 a 12)`,
+        obterPeriodoMeses(cliente) || 1
+    );
+
+    if (respostaMeses === null) return;
+
+    const meses = Number(respostaMeses);
+
+    if (!Number.isInteger(meses) || meses < 1 || meses > 12) {
+        alert("Informe um número de meses de 1 a 12.");
         return;
     }
 
+    const respostaValor = prompt(
+        `Valor total recebido por ${meses} ${meses === 1 ? "mês" : "meses"} (R$):`,
+        formatarValor(cliente.valor)
+    );
+
+    if (respostaValor === null) return;
+
+    // Aceita "80", "80,50", "80.50" e "1.200,00"
+    const texto = respostaValor.trim();
+    const valor = Number(
+        texto.includes(",")
+            ? texto.replace(/\./g, "").replace(",", ".")
+            : texto
+    );
+
+    if (!texto || !Number.isFinite(valor) || valor < 0) {
+        alert("Valor inválido.");
+        return;
+    }
 
     try {
 
-        const resposta =
-            await fetch(
-                `/api/clientes/renovar/${id}`,
-                {
-                    method: "PUT",
+        const resposta = await fetch(`/api/clientes/renovar/${id}`, {
+            method: "PUT",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ meses, valor })
+        });
 
-                    credentials:
-                        "same-origin"
-                }
-            );
-
-
-        const dados =
-            await resposta.json();
-
+        const dados = await resposta.json();
 
         if (resposta.status === 401) {
-
-            window.location.href =
-                "login.html";
-
+            window.location.href = "login.html";
             return;
         }
 
-
         if (!resposta.ok) {
-
-            throw new Error(
-                dados.erro ||
-                "Erro ao renovar cliente."
-            );
-
+            throw new Error(dados.erro || "Erro ao renovar cliente.");
         }
 
-
-        alert(
-            dados.mensagem ||
-            "Cliente renovado com sucesso!"
-        );
-
+        alert(dados.mensagem || "Cliente renovado com sucesso!");
 
         await carregarClientes();
-
 
     } catch (erro) {
 
         console.error(erro);
 
-        alert(
-            erro.message ||
-            "Erro ao renovar cliente."
-        );
+        alert(erro.message || "Erro ao renovar cliente.");
 
     }
 
 }
-
 
 // =========================================================
 // EXCLUIR
@@ -1094,6 +992,40 @@ function abrirWhats(numero) {
 
 }
 
+
+// =========================================================
+// PERÍODO CONTRATADO
+// =========================================================
+
+// Usa o período gravado. Sem ele, calcula pelas datas,
+// aceitando até 4 dias de diferença (ex.: plano de 180 dias).
+function obterPeriodoMeses(cliente) {
+
+    if (Number(cliente.periodo_meses) > 0) {
+        return Number(cliente.periodo_meses);
+    }
+
+    const pagamento = criarDataLocal(cliente.dataPagamento);
+    const vencimento = criarDataLocal(cliente.dataExpiracao);
+
+    if (!pagamento || !vencimento) return null;
+
+    for (let meses = 1; meses <= 12; meses++) {
+
+        const ano = pagamento.getFullYear();
+        const mes = pagamento.getMonth() + meses;
+        const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+        const esperado = new Date(ano, mes, Math.min(pagamento.getDate(), ultimoDia));
+
+        if (Math.abs(vencimento - esperado) / 86400000 <= 4.1) {
+            return meses;
+        }
+
+    }
+
+    return null;
+
+}
 
 // =========================================================
 // STATUS
@@ -1498,6 +1430,34 @@ document.addEventListener(
             }
         );
 
+        document.addEventListener("change", event => {
+            if (event.target && [
+                "filtroStatusCliente",
+                "filtroPlanoCliente",
+                "filtroAppCliente",
+                "ordenarClientes"
+            ].includes(event.target.id)) {
+                aplicarPesquisa();
+            }
+        });
+
+        document.addEventListener("click", event => {
+            if (event.target.closest("#limparFiltrosClientes")) {
+                limparFiltrosClientes();
+            }
+        });
+
+
+        // Mudou uma data: volta a calcular o período pelas datas
+        ["data_pagamento", "data_expiracao", "calendarioPagamento", "calendarioExpiracao"]
+            .forEach(id => {
+                const campo = document.getElementById(id);
+                const zerar = () => {
+                    document.getElementById("periodo_meses").value = "";
+                };
+                campo?.addEventListener("input", zerar);
+                campo?.addEventListener("change", zerar);
+            });
 
         // Calendário de cadastro
 
@@ -1599,6 +1559,7 @@ window.abrirWhats =
 
 window.aplicarPesquisa =
     aplicarPesquisa;
+
 
 
 

@@ -142,6 +142,34 @@ app.use(
 );
 
 
+app.use(
+    "/api/aplicativos",
+    verificarAutenticacao,
+    require("./routes/aplicativos")
+);
+
+
+app.use(
+    "/api/configuracoes",
+    verificarAutenticacao,
+    require("./routes/configuracoes")
+);
+
+
+app.use(
+    "/api/backup",
+    verificarAutenticacao,
+    require("./routes/backup")
+);
+
+
+app.use(
+    "/api/bot",
+    verificarAutenticacao,
+    require("./routes/bot")
+);
+
+
 // ==========================
 // PÁGINA INICIAL
 // ==========================

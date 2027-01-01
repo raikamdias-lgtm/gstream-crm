@@ -7,6 +7,8 @@ console.log("FINANCEIRO JS CARREGADO");
 
 async function carregarFinanceiro() {
 
+    carregarVencidos();
+
     try {
 
         const resumoResposta =
@@ -397,6 +399,8 @@ async function carregarHistoricoPagamentos() {
         // TOTAL DO HISTÓRICO
         // =====================================================
 
+        paginarHistorico(historico);
+
         const receitaHistorico =
             document.getElementById(
                 "receitaHistorico"
@@ -425,6 +429,44 @@ async function carregarHistoricoPagamentos() {
 
 }
 
+
+// 15 pagamentos por página; o total continua somando todos
+function paginarHistorico(historico) {
+
+    const itens = [...historico.children];
+    const paginas = Math.ceil(itens.length / 15);
+    let pagina = 1;
+
+    const barra = document.createElement("div");
+    barra.className = "paginacao-clientes";
+    historico.after(barra);
+
+    function mostrar() {
+
+        itens.forEach((item, i) => {
+            item.style.display = Math.floor(i / 15) === pagina - 1 ? "" : "none";
+        });
+
+        barra.innerHTML = `
+            <span>${itens.length} pagamento(s)</span>
+            <div class="paginacao-controles">
+                <button type="button" data-passo="-1" ${pagina <= 1 ? "disabled" : ""}><i class="fa-solid fa-chevron-left"></i></button>
+                <strong>Página ${pagina} de ${paginas}</strong>
+                <button type="button" data-passo="1" ${pagina >= paginas ? "disabled" : ""}><i class="fa-solid fa-chevron-right"></i></button>
+            </div>`;
+
+    }
+
+    barra.addEventListener("click", event => {
+        const botao = event.target.closest("button");
+        if (!botao) return;
+        pagina += Number(botao.dataset.passo);
+        mostrar();
+    });
+
+    mostrar();
+
+}
 
 // =========================================================
 // ABRIR MODAL DE PAGAMENTO
@@ -1137,3 +1179,51 @@ window.carregarClientesPagamento =
 
 window.registrarPagamento =
     registrarPagamento;
+
+// =========================================================
+// VENCIDOS (sem renovação)
+// =========================================================
+
+async function carregarVencidos() {
+
+    try {
+
+        const resposta = await fetch("/api/clientes", { credentials: "same-origin" });
+        if (!resposta.ok) throw new Error("Erro ao buscar clientes.");
+
+        const hoje = criarDataLocalHoje();
+        const vencidos = (await resposta.json())
+            .map(c => ({ ...c, vencimento: criarDataLocal(c.dataExpiracao) }))
+            .filter(c => c.vencimento && c.vencimento < hoje)
+            .sort((a, b) => b.vencimento - a.vencimento);
+
+        const area = document.getElementById("listaVencidos");
+        if (!area) return;
+
+        area.innerHTML = `
+            <div class="historico-topo">
+                <div>
+                    <h2>Clientes vencidos</h2>
+                    <p>${vencidos.length} sem renovação, do mais recente ao mais antigo</p>
+                </div>
+            </div>
+            <div class="lista-vencidos">
+                ${vencidos.map(c => `
+                    <div class="linha-vencido">
+                        <strong>${escaparHTML(c.name)}</strong>
+                        <span>${formatarData(c.dataExpiracao)} · há ${Math.round((hoje - c.vencimento) / 86400000)} dia(s)</span>
+                        <span>R$ ${formatarValor(c.valor)}</span>
+                        <button type="button" data-numero="${escaparHTML(c.numero)}">WhatsApp</button>
+                    </div>`).join("") || "<p>Nenhum cliente vencido.</p>"}
+            </div>`;
+
+        area.querySelectorAll("button").forEach(botao =>
+            botao.addEventListener("click", () => abrirWhats(botao.dataset.numero)));
+
+    } catch (erro) {
+
+        console.error("Erro ao carregar vencidos:", erro);
+
+    }
+
+}

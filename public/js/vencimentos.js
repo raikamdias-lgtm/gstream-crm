@@ -57,7 +57,7 @@ async function carregarVencimentos() {
                     (1000 * 60 * 60 * 24)
                 );
 
-            return dias >= 0 && dias <= 3;
+            return dias >= 0 && dias <= 2;
         });
 
         // =====================================================
@@ -70,7 +70,7 @@ async function carregarVencimentos() {
                     <i class="fa-solid fa-circle-check"></i>
 
                     <p>
-                        Nenhum cliente vencendo nos próximos 3 dias.
+                        Nenhum cliente para cobrar hoje ou nos próximos 2 dias.
                     </p>
                 </div>
             `;
@@ -239,39 +239,23 @@ function enviarCobranca(numero, nome, dataExpiracao) {
         return;
     }
 
-    let telefone =
-        String(numero).replace(/\D/g, "");
+    abrirMensagem(numero, Mensagens.cobranca({ name: nome, dataExpiracao }));
 
-    if (
-        telefone.length === 10 ||
-        telefone.length === 11
-    ) {
+}
+
+// Abre o WhatsApp com o texto pronto. O envio é feito pela pessoa.
+function abrirMensagem(numero, mensagem) {
+
+    let telefone = String(numero || "").replace(/\D/g, "");
+
+    if (telefone.length === 10 || telefone.length === 11) {
         telefone = "55" + telefone;
     }
 
-    const vencimento =
-        typeof formatarData === "function"
-            ? formatarData(dataExpiracao)
-            : dataExpiracao;
-
-    const mensagem =
-        `${nome}\n\n` +
-
-        `\u26A0\uFE0F Lembrete Importante!\n\n` +
-
-        `\u2728 Continue aproveitando acesso ilimitado a:\n` +
-        `\uD83D\uDCFA Canais abertos e fechados\n` +
-        `\uD83C\uDFAC Filmes e séries\n` +
-        `\uD83C\uDF7F Plataformas premium como: Netflix, Prime Vídeo, Disney+, HBO Max e muito mais.\n\n` +
-
-        `\u26A0\uFE0F Evite o bloqueio automático mantendo sua assinatura em dia.\n\n` +
-        `\uD83C\uDF81 Indique um amigo, após a ativação dele(a), você ganha 1 mês grátis!\n\n` +
-        `\u2705 Renove agora\u2757\n\n` +
-        `\uD83D\uDC60 CHAVE PIX INFINITY PAY\n` +
-        `Pix E-mail: maikdias.n@gmail.com\n\n` +
-
-        `\uD83D\uDCF1 Suporte: http://wa.me/5592920007538\n` +
-        `\uD83D\uDEE0\uFE0F Contato auxiliar: http://wa.me/5592991989599`;
+    if (telefone.length < 12) {
+        alert("Número de WhatsApp inválido.");
+        return false;
+    }
 
     const textoCodificado =
         encodeURIComponent(mensagem);
@@ -298,6 +282,8 @@ function enviarCobranca(numero, nome, dataExpiracao) {
     );
 
     window.open(url, "_blank");
+
+    return true;
 }
 
 // =========================================================

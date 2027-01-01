@@ -18,8 +18,8 @@ const pagamentoController = {
                         SUM(
                             CASE
                                 WHEN strftime('%Y-%m', data_pagamento)
-                                    = strftime('%Y-%m', 'now')
-                                AND status = 'pago'
+                                    = strftime('%Y-%m', 'now', '-4 hours')
+                                AND COALESCE(status, 'pago') = 'pago'
                                 THEN valor
                                 ELSE 0
                             END
@@ -31,8 +31,8 @@ const pagamentoController = {
                         DISTINCT
                         CASE
                             WHEN strftime('%Y-%m', data_pagamento)
-                                = strftime('%Y-%m', 'now')
-                            AND status = 'pago'
+                                = strftime('%Y-%m', 'now', '-4 hours')
+                            AND COALESCE(status, 'pago') = 'pago'
                             THEN cliente_id
                         END
                     ) AS clientesPagantes
@@ -50,50 +50,21 @@ const pagamentoController = {
 
                 FROM clientes
 
-                WHERE date(dataExpiracao) >= date('now')
+                WHERE date(dataExpiracao) >= date('now', '-4 hours')
 
             `);
 
 
-            // TOTAL A RECEBER
+            // A RECEBER: vence de hoje até o fim do mês.
+            // Quem já pagou vários meses vence depois e não entra.
             const receber = await db.execute(`
-
-                SELECT
-                    COALESCE(
-                        SUM(c.valor),
-                        0
-                    ) AS aReceber
-
-                FROM clientes c
-
-                WHERE date(c.dataExpiracao) >= date('now')
-
-                AND c.valor > 0
-
-                AND NOT EXISTS (
-
-                    SELECT 1
-
-                    FROM pagamentos p
-
-                    WHERE p.cliente_id = c.id
-
-                    AND strftime(
-                        '%Y-%m',
-                        p.data_pagamento
-                    )
-                    =
-                    strftime(
-                        '%Y-%m',
-                        'now'
-                    )
-
-                    AND p.status = 'pago'
-
-                )
-
+                SELECT COALESCE(SUM(valor), 0) AS aReceber
+                FROM clientes
+                WHERE valor > 0
+                AND COALESCE(status, 'ativo') <> 'inativo'
+                AND date(dataExpiracao) >= date('now', '-4 hours')
+                AND date(dataExpiracao) < date('now', '-4 hours', 'start of month', '+1 month')
             `);
-
 
             res.json({
 
@@ -177,7 +148,9 @@ const pagamentoController = {
 
                     p.status,
 
-                    p.descricao
+                    p.descricao,
+
+                    p.meses
 
                 FROM pagamentos p
 

@@ -140,71 +140,174 @@ if (nome === "dashboard") {
 
         <section class="dashboard-container">
 
-            <section class="cards" id="dashboardCards">
-
-                <div class="card">
-
-                    <h3>Clientes Ativos</h3>
-
-                    <span id="ativos">
-                        0
-                    </span>
-
+            <div class="dashboard-boas-vindas">
+                <div>
+                    <span class="dashboard-eyebrow">VISÃO GERAL</span>
+                    <h2>Seu negócio em um só lugar</h2>
+                    <p>Acompanhe clientes, vencimentos e novos cadastros.</p>
                 </div>
 
+                <div class="dashboard-atualizacao">
+                    <i class="fa-regular fa-clock"></i>
+                    Atualizado automaticamente
+                </div>
+            </div>
 
-                <div class="card">
+            <section class="dashboard-kpis" id="dashboardCards">
 
-                    <h3>Clientes Inativos</h3>
+                
 
-                    <span id="inativos">
-                        0
+                <article class="dashboard-kpi kpi-total">
+                    <div class="kpi-topo">
+                        <span>Total de clientes</span>
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <strong id="total">—</strong>
+                    <small>Base cadastrada</small>
+                 </article>
+
+
+
+                <article class="dashboard-kpi kpi-ativos">
+                    <div class="kpi-topo">
+                        <span>Clientes ativos</span>
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <strong id="ativos">—</strong>
+                    <small>Dentro do período</small>
+                </article>
+
+                <article class="dashboard-kpi kpi-vencendo">
+                    <div class="kpi-topo">
+                        <span>Vencem em até 3 dias</span>
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                    <strong id="vencendo">—</strong>
+                    <small>Precisam de atenção</small>
+                </article>
+
+                <article class="dashboard-kpi kpi-inativos">
+                    <div class="kpi-topo">
+                        <span>Inativos</span>
+                        <i class="fa-solid fa-user-slash"></i>
+                    </div>
+                    <strong id="inativos">—</strong>
+                    <small>Marcados como inativos</small>
+                </article>
+
+            </section>
+
+            <section class="dashboard-destaques">
+
+                <article class="dashboard-mini-card">
+                    <div class="mini-icone">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <span>Novos hoje</span>
+                        <strong id="novosHoje">—</strong>
+                    </div>
+                </article>
+
+                <article class="dashboard-mini-card">
+                    <div class="mini-icone">
+                        <i class="fa-solid fa-calendar-plus"></i>
+                    </div>
+                    <div>
+                        <span>Novos neste mês</span>
+                        <strong id="novosMes">—</strong>
+                    </div>
+                </article>
+
+                <article class="dashboard-mini-card">
+                    <div class="mini-icone">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div>
+                        <span>Valor mensal dos ativos</span>
+                        <strong id="mensal">R$ —</strong>
+                    </div>
+                </article>
+
+            </section>
+
+            <section class="dashboard-grid">
+
+                <article class="dashboard-panel">
+
+                    <div class="painel-cabecalho">
+                        <div>
+                            <span class="painel-legenda">CRESCIMENTO</span>
+                            <h3>Novos cadastros</h3>
+                            <p>Últimos 12 meses</p>
+                        </div>
+
+                        <span class="painel-icone">
+                            <i class="fa-solid fa-chart-column"></i>
+                        </span>
+                    </div>
+
+                    <div id="graficoCadastros" class="grafico-cadastros"></div>
+
+                </article>
+
+                <article class="dashboard-panel">
+
+                    <div class="painel-cabecalho">
+                        <div>
+                            <span class="painel-legenda">CARTEIRA</span>
+                            <h3>Distribuição de clientes</h3>
+                            <p>Por situação atual</p>
+                        </div>
+
+                        <span class="painel-icone">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </span>
+                    </div>
+
+                    <div id="distribuicaoClientes" class="distribuicao-clientes"></div>
+
+                    <div class="distribuicao-legenda">
+                        <span><i class="legenda-ativo"></i> Ativos</span>
+                        <span><i class="legenda-inativo"></i> Inativos</span>
+                    </div>
+
+                </article>
+
+            </section>
+
+            <section class="dashboard-panel painel-recentes">
+
+                <div class="painel-cabecalho">
+                    <div>
+                        <span class="painel-legenda">ATIVIDADE</span>
+                        <h3>Cadastros recentes</h3>
+                        <p>Os últimos clientes adicionados</p>
+                    </div>
+
+                    <span class="painel-icone">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
                     </span>
-
                 </div>
 
-
-                <div class="card">
-
-                    <h3>Vencendo</h3>
-
-                    <span id="vencendo">
-                        0
-                    </span>
-
-                </div>
-
-
-                <div class="card">
-
-                    <h3>Total de Clientes</h3>
-
-                    <span id="total">
-                        0
-                    </span>
-
+                <div id="listaRecentes" class="lista-recentes">
+                    <div class="dashboard-carregando">
+                        Carregando informações...
+                    </div>
                 </div>
 
             </section>
+
+            <p id="dashboardErro" class="dashboard-erro" hidden></p>
 
         </section>
 
     `;
 
-
-    if (
-        typeof iniciarDashboard ===
-        "function"
-    ) {
-
+    if (typeof iniciarDashboard === "function") {
         await iniciarDashboard();
-
     } else {
-
-        console.error(
-            "iniciarDashboard não encontrada."
-        );
-
+        console.error("iniciarDashboard não encontrada.");
     }
 
     return;
@@ -252,12 +355,55 @@ if (nome === "dashboard") {
                     <input
                         type="text"
                         id="pesquisaCliente"
-                        placeholder="Pesquisar por nome, WhatsApp, usuário, aplicativo ou plano..."
+                        placeholder="Pesquisar por nome, WhatsApp ou usuário..."
                         autocomplete="off"
                     >
 
                 </div>
 
+                <div class="filtros-clientes">
+                    <label>
+                        <span>Status</span>
+                        <select id="filtroStatusCliente">
+                            <option value="todos">Todos os status</option>
+                            <option value="ativo">Ativos</option>
+                            <option value="vencendo">Vencendo</option>
+                            <option value="inativo">Inativos</option>
+                            <option value="multimeses">Pagam mais de 1 mês</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        <span>Aplicativo</span>
+                        <select id="filtroAppCliente">
+                            <option value="">Todos os aplicativos</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        <span>Plano</span>
+                        <select id="filtroPlanoCliente">
+                            <option value="">Todos os planos</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        <span>Ordenar por</span>
+                        <select id="ordenarClientes">
+                            <option value="nome">Nome (A–Z)</option>
+                            <option value="cadastro_desc">Cadastro (mais recente)</option>
+                            <option value="cadastro_asc">Cadastro (mais antigo)</option>
+                            <option value="vencimento_asc">Vencimento (mais próximo)</option>
+                            <option value="vencimento_desc">Vencimento (mais distante)</option>
+                        </select>
+                    </label>
+
+                    <button type="button" id="limparFiltrosClientes">
+                        <i class="fa-solid fa-rotate-left"></i> Limpar filtros
+                    </button>
+                </div>
+
+                <div class="resumo-lista-clientes" id="resumoListaClientes"></div>
 
                 <div
                     id="listaClientes"
@@ -354,13 +500,15 @@ if (nome === "dashboard") {
                         </h2>
 
                         <p>
-                            Clientes que vencem nos próximos 3 dias.
+                            Cobranças: 2 dias antes, 1 dia antes e no dia do vencimento.
                         </p>
 
                     </div>
 
                 </div>
 
+
+                <div id="areaCobranca"></div>
 
                 <div
                     id="listaVencimentos"
@@ -378,6 +526,7 @@ if (nome === "dashboard") {
         ) {
 
             await carregarVencimentos();
+            await Mensagens.montar(document.getElementById("areaCobranca"), "cobranca");
 
         } else {
 
@@ -532,6 +681,8 @@ if (nome === "dashboard") {
                 <!-- ==========================================
                      HISTÓRICO
                      ========================================== -->
+
+                <section id="listaVencidos" class="financeiro-historico"></section>
 
                 <section
                     id="listaFinanceiro"
@@ -754,6 +905,14 @@ if (nome === "dashboard") {
     // CONFIGURAÇÕES
     // =====================================================
 
+    if (nome === "marketing") {
+        if (titulo) titulo.textContent = "Marketing";
+        pagina.innerHTML = `<section class="config-container"><h2>Marketing</h2><div id="areaMarketing"></div><div id="areaBot"></div></section>`;
+        await Mensagens.montar(document.getElementById("areaMarketing"), "marketing");
+        Bot.montar(document.getElementById("areaBot"));
+        return;
+    }
+
     if (nome === "config") {
 
         if (titulo) {
@@ -771,12 +930,23 @@ if (nome === "dashboard") {
                 </h2>
 
                 <p>
-                    Futuramente terá algo aqui.
+                    Dados usados nas mensagens.
                 </p>
+
+                <div id="configPix"></div>
+
+                <div class="msg-caixa">
+                    <label>Backup dos clientes, pagamentos, aplicativos e mensagens</label>
+                    <div class="msg-botoes">
+                        <a class="botao-backup" href="/api/backup" download>Baixar backup</a>
+                    </div>
+                </div>
 
             </section>
 
         `;
+
+        await Mensagens.pix(document.getElementById("configPix"));
 
         return;
     }
@@ -807,6 +977,9 @@ if (nome === "dashboard") {
 
 window.carregarPagina =
     carregarPagina;
+
+
+
 
 
 

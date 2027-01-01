@@ -75,6 +75,5 @@ router.delete(
     clienteController.excluir
 );
 
-
 module.exports = router;
 
