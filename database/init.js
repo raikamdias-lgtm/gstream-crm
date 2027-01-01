@@ -290,6 +290,68 @@ async function inicializarBanco() {
 
 
         // =================================================
+        // PERÍODO CONTRATADO (EM MESES)
+        // =================================================
+
+        try {
+
+            await db.execute(
+                "ALTER TABLE pagamentos ADD COLUMN meses INTEGER"
+            );
+
+        } catch (erro) {
+
+            if (!erro.message.toLowerCase().includes("duplicate column")) {
+                console.error("Erro na coluna meses:", erro.message);
+            }
+
+        }
+
+        try {
+
+            // Executa uma única vez: se a coluna já existe,
+            // o ALTER falha e o UPDATE não roda.
+            // O botão Renovar antigo sempre contratava 1 mês.
+            await db.batch([
+                "ALTER TABLE clientes ADD COLUMN periodo_meses INTEGER",
+                `UPDATE clientes SET periodo_meses = 1
+                 WHERE EXISTS (
+                     SELECT 1 FROM pagamentos p
+                     WHERE p.cliente_id = clientes.id
+                     AND p.data_pagamento = clientes.dataPagamento
+                     AND p.descricao = 'Renovação de plano'
+                 )`
+            ], "write");
+
+            console.log("✅ Coluna periodo_meses adicionada.");
+
+        } catch (erro) {
+
+            if (!erro.message.toLowerCase().includes("duplicate column")) {
+                console.error("Erro na coluna periodo_meses:", erro.message);
+            }
+
+        }
+
+
+        await db.execute(`
+            CREATE TABLE IF NOT EXISTS aplicativos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT UNIQUE NOT NULL,
+                imagem TEXT NOT NULL
+            )
+        `);
+
+
+        await db.execute(`
+            CREATE TABLE IF NOT EXISTS configuracoes (
+                chave TEXT PRIMARY KEY,
+                valor TEXT NOT NULL
+            )
+        `);
+
+
+        // =================================================
         // USUÁRIOS
         // =================================================
 
